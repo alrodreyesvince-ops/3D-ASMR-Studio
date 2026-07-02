@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D ASMR Studio</title>
+  <style>
+    :root{
+      --bg:#0b1020;--panel:#141b34;--panel2:#10172d;--text:#eef3ff;--muted:#9cabd8;--accent:#9b7cff;--accent2:#5eead4;--danger:#ff5c7a;--line:#253055;
+    }
+    *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at top,#24305f 0,#0b1020 42%,#050812 100%);color:var(--text);min-height:100vh}
+    header{padding:28px 18px 10px;text-align:center} h1{margin:0;font-size:clamp(28px,5vw,52px);letter-spacing:.04em} .sub{color:var(--muted);margin-top:8px}
+    main{max-width:1180px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1.1fr .9fr;gap:16px} @media(max-width:900px){main{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(20,27,52,.96),rgba(12,17,34,.96));border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media(max-width:700px){.row,.row3{grid-template-columns:1fr}}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px} select,input[type="range"],input[type="number"]{width:100%} select,input[type="number"]{background:#080d1d;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px}
+    input[type="range"]{accent-color:var(--accent)}
+    button{border:0;border-radius:14px;padding:11px 13px;background:#202a4e;color:var(--text);font-weight:700;cursor:pointer;transition:.12s transform,.12s background} button:hover{transform:translateY(-1px);background:#2b3764} button.primary{background:linear-gradient(135deg,var(--accent),#6d5dfc)} button.green{background:linear-gradient(135deg,#22c55e,#14b8a6)} button.red{background:linear-gradient(135deg,#fb7185,#ef4444)} button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    .buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px;background:#0a1024}.status-dot{width:9px;height:9px;border-radius:50%;background:#64748b}.status-dot.on{background:#22c55e;box-shadow:0 0 16px #22c55e}
+    .stage{height:430px;border-radius:24px;border:1px solid var(--line);background:radial-gradient(circle at center,#1b2550 0,#0a1024 58%,#050812 100%);position:relative;overflow:hidden;touch-action:none;user-select:none}.head{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:190px;border-radius:48% 48% 42% 42%;background:linear-gradient(180deg,#d9e3ff,#8a9bcb);opacity:.2}.ear{position:absolute;width:42px;height:70px;border-radius:50%;top:50%;transform:translateY(-50%);background:#d9e3ff;opacity:.22}.ear.l{left:calc(50% - 108px)}.ear.r{right:calc(50% - 108px)}
+    .gridline{position:absolute;inset:10%;border:1px dashed rgba(255,255,255,.12);border-radius:50%}.gridline.two{inset:24%}.source{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle,#fff,var(--accent2));box-shadow:0 0 28px var(--accent2);transform:translate(-50%,-50%);display:grid;place-items:center;color:#07111f;font-weight:900}.axis{position:absolute;color:rgba(238,243,255,.55);font-size:12px}.axis.top{top:12px;left:50%;transform:translateX(-50%)}.axis.bottom{bottom:12px;left:50%;transform:translateX(-50%)}.axis.left{left:12px;top:50%;transform:translateY(-50%)}.axis.right{right:12px;top:50%;transform:translateY(-50%)}
+    .meter{height:14px;background:#080d1d;border:1px solid var(--line);border-radius:999px;overflow:hidden}.bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .04s}
+    .small{color:var(--muted);font-size:13px;line-height:1.65}.kbd{font-family:ui-monospace,monospace;background:#080d1d;border:1px solid var(--line);border-radius:8px;padding:2px 6px;color:#dbe7ff}.warn{border-left:4px solid var(--danger);padding:10px 12px;background:rgba(255,92,122,.08);border-radius:12px;margin-top:12px;color:#ffd6de}
+    .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(max-width:500px){.preset-grid{grid-template-columns:repeat(2,1fr)}}
+    footer{max-width:1180px;margin:0 auto;padding:6px 16px 30px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+<header>
+  <h1>3D ASMR Studio</h1>
+  <div class="sub">普通のマイクを、左右・前後・上下に動くASMR風マイクへ</div>
+</header>
+<main>
+  <section class="card">
+    <div class="buttons" style="justify-content:space-between;margin-top:0">
+      <span class="pill"><span id="dot" class="status-dot"></span><span id="status">停止中</span></span>
+      <span class="pill">推奨：Chrome + ヘッドホン + VB-CABLE</span>
+    </div>
+
+    <div class="row" style="margin-top:16px">
+      <div><label>入力マイク</label><select id="inputSelect"></select></div>
+      <div><label>出力先</label><select id="outputSelect"></select></div>
+    </div>
+    <div class="buttons">
+      <button id="refreshBtn">デバイス再読み込み</button>
+      <button id="startBtn" class="primary">開始</button>
+      <button id="stopBtn" class="red" disabled>停止</button>
+    </div>
+
+    <div style="margin-top:18px"><label>入力レベル</label><div class="meter"><div id="meterBar" class="bar"></div></div></div>
+
+    <h2>音源位置</h2>
+    <div id="stage" class="stage">
+      <div class="gridline"></div><div class="gridline two"></div><div class="head"></div><div class="ear l"></div><div class="ear r"></div>
+      <div class="axis top">上 / 遠い</div><div class="axis bottom">下 / 近い</div><div class="axis left">左</div><div class="axis right">右</div>
+      <div id="sourceDot" class="source">音</div>
+    </div>
+    <p class="small">丸い「音」をドラッグすると、マイク音の位置が動きます。上下感はHRTF処理で疑似的に作ります。</p>
+  </section>
+
+  <aside class="card">
+    <h2>プリセット</h2>
+    <div class="preset-grid">
+      <button data-preset="left">左耳</button><button data-preset="right">右耳</button><button data-preset="front">正面</button>
+      <button data-preset="back">後ろ</button><button data-preset="up">頭上</button><button data-preset="down">下</button>
+      <button data-preset="orbit">ぐるぐる</button><button data-preset="random">ランダム</button><button data-preset="stopmove">移動停止</button>
+    </div>
+
+    <h2>調整</h2>
+    <div class="row3">
+      <div><label>音量 <span id="gainVal">100%</span></label><input id="gain" type="range" min="0" max="2" step="0.01" value="1"></div>
+      <div><label>距離感 <span id="distVal">1.0</span></label><input id="distance" type="range" min="0.2" max="5" step="0.1" value="1"></div>
+      <div><label>移動速度 <span id="speedVal">1.0</span></label><input id="speed" type="range" min="0.1" max="5" step="0.1" value="1"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div><label>リバーブ <span id="reverbVal">0%</span></label><input id="reverb" type="range" min="0" max="1" step="0.01" value="0"></div>
+      <div><label>高音の丸さ <span id="lowpassVal">0%</span></label><input id="lowpass" type="range" min="0" max="1" step="0.01" value="0"></div>
+    </div>
+
+    <h2>録音</h2>
+    <div class="buttons">
+      <button id="recBtn" class="green" disabled>録音開始</button>
+      <button id="recStopBtn" class="red" disabled>録音停止</button>
+      <a id="downloadLink" style="display:none;color:#b8c7ff;font-weight:700" download="3d-asmr-recording.webm">録音を保存</a>
+    </div>
+
+    <div class="warn">DiscordやOBSで使う場合は、出力先を <b>CABLE Input</b>、Discord/OBSのマイクを <b>CABLE Output</b> にしてください。スピーカーから音を出すとハウリングします。</div>
+    <p class="small"><span class="kbd">Chrome</span> で開いてください。出力先選択が表示されない場合は、ブラウザが音声出力デバイス選択に未対応です。</p>
+  </aside>
+</main>
+<footer>3D ASMR Studio - Web Audio API / HRTF PannerNode</footer>
+<audio id="monitor" autoplay playsinline></audio>
+<script>
+const $=id=>document.getElementById(id);
+let audioCtx, micStream, source, dryGain, wetGain, masterGain, panner, analyser, dest, mediaRecorder, chunks=[];
+let convolver, lowpass, raf, moveMode=null, startTime=0, current={x:0,y:0,z:1};
+const monitor=$('monitor'), stage=$('stage'), dot=$('sourceDot');
+
+async function listDevices(){
+  try{ await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){}
+  const devices=await navigator.mediaDevices.enumerateDevices();
+  const inputs=devices.filter(d=>d.kind==='audioinput');
+  const outputs=devices.filter(d=>d.kind==='audiooutput');
+  $('inputSelect').innerHTML=inputs.map(d=>`<option value="${d.deviceId}">${d.label||'マイク'}</option>`).join('');
+  $('outputSelect').innerHTML='<option value="default">既定の出力</option>'+outputs.map(d=>`<option value="${d.deviceId}">${d.label||'出力デバイス'}</option>`).join('');
+}
+function makeImpulse(ctx, seconds=1.2, decay=2.2){
+  const rate=ctx.sampleRate, len=rate*seconds, impulse=ctx.createBuffer(2,len,rate);
+  for(let c=0;c<2;c++){ const data=impulse.getChannelData(c); for(let i=0;i<len;i++) data[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay); }
+  return impulse;
+}
+async function start(){
+  stop();
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  micStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('inputSelect').value?{exact:$('inputSelect').value}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  source=audioCtx.createMediaStreamSource(micStream);
+  analyser=audioCtx.createAnalyser(); analyser.fftSize=512;
+  dryGain=audioCtx.createGain(); wetGain=audioCtx.createGain(); masterGain=audioCtx.createGain(); lowpass=audioCtx.createBiquadFilter(); lowpass.type='lowpass';
+  panner=audioCtx.createPanner(); panner.panningModel='HRTF'; panner.distanceModel='inverse'; panner.refDistance=1; panner.maxDistance=100; panner.rolloffFactor=1.2; panner.coneInnerAngle=360; panner.coneOuterAngle=360;
+  convolver=audioCtx.createConvolver(); convolver.buffer=makeImpulse(audioCtx);
+  dest=audioCtx.createMediaStreamDestination();
+  source.connect(analyser); source.connect(lowpass); lowpass.connect(panner); panner.connect(dryGain); panner.connect(convolver); convolver.connect(wetGain); dryGain.connect(masterGain); wetGain.connect(masterGain); masterGain.connect(dest);
+  monitor.srcObject=dest.stream; if(monitor.setSinkId) await monitor.setSinkId($('outputSelect').value).catch(()=>{}); await monitor.play();
+  updateParams(); setPosition(0,0,1); $('status').textContent='動作中'; $('dot').classList.add('on'); $('startBtn').disabled=true; $('stopBtn').disabled=false; $('recBtn').disabled=false; startTime=performance.now(); loop();
+}
+function stop(){
+  cancelAnimationFrame(raf); moveMode=null;
+  if(mediaRecorder&&mediaRecorder.state==='recording') mediaRecorder.stop();
+  if(micStream) micStream.getTracks().forEach(t=>t.stop());
+  if(audioCtx) audioCtx.close().catch(()=>{});
+  monitor.srcObject=null; $('status').textContent='停止中'; $('dot').classList.remove('on'); $('startBtn').disabled=false; $('stopBtn').disabled=true; $('recBtn').disabled=true; $('recStopBtn').disabled=true; $('meterBar').style.width='0%';
+}
+function updateParams(){
+  if(masterGain) masterGain.gain.value=+$('gain').value;
+  if(wetGain) wetGain.gain.value=+$('reverb').value;
+  if(dryGain) dryGain.gain.value=1-Math.min(0.65,+$('reverb').value*.65);
+  if(lowpass){ const v=+$('lowpass').value; lowpass.frequency.value=20000-(v*16000); lowpass.Q.value=.7; }
+  $('gainVal').textContent=Math.round(+$('gain').value*100)+'%'; $('distVal').textContent=$('distance').value; $('speedVal').textContent=$('speed').value; $('reverbVal').textContent=Math.round(+$('reverb').value*100)+'%'; $('lowpassVal').textContent=Math.round(+$('lowpass').value*100)+'%';
+  setPosition(current.x,current.y,current.z);
+}
+function setPosition(x,y,z){
+  const dist=+$('distance').value; current={x,y,z};
+  if(panner){ panner.positionX.value=x*dist; panner.positionY.value=y*dist; panner.positionZ.value=z*dist; }
+  const rect=stage.getBoundingClientRect(); dot.style.left=(50+x*34)+'%'; dot.style.top=(50-y*28-z*10)+'%';
+}
+function loop(){
+  const data=new Uint8Array(analyser?analyser.frequencyBinCount:0); if(analyser){ analyser.getByteFrequencyData(data); const avg=data.reduce((a,b)=>a+b,0)/data.length; $('meterBar').style.width=Math.min(100,avg/1.4)+'%'; }
+  if(moveMode){ const t=(performance.now()-startTime)/1000*(+$('speed').value); if(moveMode==='orbit') setPosition(Math.sin(t)*1.8, Math.sin(t*.7)*.8, Math.cos(t)*1.8); if(moveMode==='random') setPosition(Math.sin(t*1.7)*1.8, Math.sin(t*2.3)*1.2, Math.cos(t*1.1)*1.8); }
+  raf=requestAnimationFrame(loop);
+}
+function preset(p){ moveMode=null; if(p==='left')setPosition(-2,0,0.4); if(p==='right')setPosition(2,0,0.4); if(p==='front')setPosition(0,0,1.8); if(p==='back')setPosition(0,0,-1.8); if(p==='up')setPosition(0,2,0.2); if(p==='down')setPosition(0,-2,0.2); if(p==='orbit'){moveMode='orbit';startTime=performance.now()} if(p==='random'){moveMode='random';startTime=performance.now()} if(p==='stopmove')moveMode=null; }
+function startRec(){ chunks=[]; mediaRecorder=new MediaRecorder(dest.stream); mediaRecorder.ondataavailable=e=>chunks.push(e.data); mediaRecorder.onstop=()=>{ const blob=new Blob(chunks,{type:'audio/webm'}); const url=URL.createObjectURL(blob); $('downloadLink').href=url; $('downloadLink').style.display='inline-flex'; }; mediaRecorder.start(); $('recBtn').disabled=true; $('recStopBtn').disabled=false; }
+function stopRec(){ if(mediaRecorder&&mediaRecorder.state==='recording') mediaRecorder.stop(); $('recBtn').disabled=false; $('recStopBtn').disabled=true; }
+let dragging=false; stage.addEventListener('pointerdown',e=>{dragging=true;stage.setPointerCapture(e.pointerId);drag(e)}); stage.addEventListener('pointermove',e=>{if(dragging)drag(e)}); stage.addEventListener('pointerup',()=>dragging=false);
+function drag(e){ moveMode=null; const r=stage.getBoundingClientRect(); const nx=((e.clientX-r.left)/r.width-.5)/.34; const ny=(.5-(e.clientY-r.top)/r.height)/.28; setPosition(Math.max(-2.5,Math.min(2.5,nx)),Math.max(-2.5,Math.min(2.5,ny)),current.z); }
+['gain','distance','speed','reverb','lowpass'].forEach(id=>$(id).addEventListener('input',updateParams));
+$('refreshBtn').onclick=listDevices; $('startBtn').onclick=start; $('stopBtn').onclick=stop; $('recBtn').onclick=startRec; $('recStopBtn').onclick=stopRec; document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>preset(b.dataset.preset));
+$('outputSelect').addEventListener('change',async()=>{ if(monitor.setSinkId) await monitor.setSinkId($('outputSelect').value).catch(()=>alert('この出力先に変更できませんでした')); });
+listDevices();
+</script>
+</body>
+</html>
